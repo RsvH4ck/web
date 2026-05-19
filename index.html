@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>⚠️ SISTEMA HACKEADO</title>
+
+  <!-- 
+    ════════════════════════════════════════
+    🎨 FUENTES GOOGLE
+    Usamos "Share Tech Mono" para el texto 
+    de hacker (monoespaciada, estilo terminal)
+    y "Orbitron" para títulos impactantes.
+    ════════════════════════════════════════
+  -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@900&display=swap" rel="stylesheet"/>
+
+  <style>
+
+    /* ══════════════════════════════════
+       🌑 RESET Y BASE
+       Eliminamos márgenes por defecto,
+       fondo negro total, sin scroll.
+    ══════════════════════════════════ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #000;
+      color: #0f0;
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      /*  FIX: cursor:none eliminado — causa problemas en WebView móvil */
+      -webkit-tap-highlight-color: transparent; /* Quita el flash azul al tocar en Android */
+      touch-action: manipulation; /* Mejora respuesta táctil */
+    }
+
+    /*  FIX: Cursor solo visible en desktop, oculto en móvil */
+    #cursor {
+      position: fixed;
+      width: 20px; height: 20px;
+      border: 2px solid #ff0000;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.05s;
+      display: none; /* Oculto por defecto, JS lo activa solo si hay mouse */
+    }
+
+    /* ══════════════════════════════════
+       EFECTO SCANLINES (líneas TV vieja)
+       Un pseudo-elemento cubre toda la 
+       pantalla con rayas semitransparentes
+       para simular monitor CRT antiguo.
+    ══════════════════════════════════ */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.15) 2px,
+        rgba(0,0,0,0.15) 4px
+      );
+      pointer-events: none; /* ✅ No bloquea clics/toques */
+      z-index: 5; /* ✅ FIX: z-index bajo para no tapar el botón */
+      animation: scanMove 8s linear infinite;
+    }
+
+    @keyframes scanMove {
+      0%   { background-position: 0 0; }
+      100% { background-position: 0 100vh; }
+    }
+
+    /* ══════════════════════════════════
+       LLUVIA DE CÓDIGO (Matrix rain)
+       Canvas de fondo que cubre toda la 
+       pantalla — animado con JavaScript.
+    ══════════════════════════════════ */
+    #matrixCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.35;
+    }
+
+    /* ══════════════════════════════════
+        PANTALLA PRINCIPAL
+       Centra todo el contenido en la 
+       pantalla con flexbox.
+    ══════════════════════════════════ */
+    #screen {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 20px;
+    }
+
+    /* ══════════════════════════════════
+        TÍTULO DE ADVERTENCIA
+       Texto grande parpadeante en rojo.
+    ══════════════════════════════════ */
+    #titulo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      color: #ff0000;
+      text-shadow:
+        0 0 10px #ff0000,
+        0 0 30px #ff4400,
+        0 0 60px #ff0000;
+      animation: blink 0.5s step-end infinite;
+      letter-spacing: 4px;
+      text-align: center;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    /* ══════════════════════════════════
+       💻 TERMINAL DE HACKEO
+       Caja estilo consola que muestra
+       líneas de texto aleatorio.
+    ══════════════════════════════════ */
+    #terminal {
+      width: min(600px, 90vw);
+      height: 180px;
+      background: rgba(0, 20, 0, 0.85);
+      border: 1px solid #0f0;
+      border-radius: 4px;
+      padding: 12px;
+      overflow: hidden;
+      font-size: 0.75rem;
+      line-height: 1.5;
+      box-shadow:
+        0 0 15px #00ff00,
+        inset 0 0 10px rgba(0,255,0,0.1);
+    }
+
+    /* Cada línea de la terminal tiene un color diferente */
+    .line-verde  { color: #00ff00; }
+    .line-rojo   { color: #ff4444; }
+    .line-azul   { color: #44aaff; }
+    .line-amarillo { color: #ffff00; }
+    .line-blanco { color: #ffffff; }
+    .line-naranja{ color: #ff8800; }
+    .line-magenta{ color: #ff44ff; }
+    .line-cyan   { color: #00ffff; }
+
+    /* ══════════════════════════════════
+       📊 BARRA DE PROGRESO DE "HACKEO"
+    ══════════════════════════════════ */
+    #barraContenedor {
+      width: min(600px, 90vw);
+    }
+
+    #barraLabel {
+      font-size: 0.8rem;
+      color: #ff4444;
+      margin-bottom: 5px;
+      animation: colorCycle 1s linear infinite;
+    }
+
+    #barra {
+      width: 100%;
+      height: 18px;
+      background: #111;
+      border: 1px solid #ff0000;
+      border-radius: 3px;
+      overflow: hidden;
+      box-shadow: 0 0 10px #ff0000;
+    }
+
+    #barraRelleno {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff0000, #ff8800, #ffff00, #00ff00, #00ffff, #8800ff);
+      background-size: 200% 100%;
+      animation: moverGradiente 1s linear infinite;
+      transition: width 0.3s ease;
+    }
+
+    @keyframes moverGradiente {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 200% 0%; }
+    }
+
+    /* ══════════════════════════════════
+        BOTÓN DE DESBLOQUEAR
+       Grande, brillante, con pulso.
+    ══════════════════════════════════ */
+    #btnDesbloquear {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      padding: 18px 50px;
+      background: transparent;
+      color: #00ffff;
+      border: 3px solid #00ffff;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      box-shadow:
+        0 0 15px #00ffff,
+        0 0 40px rgba(0,255,255,0.4),
+        inset 0 0 15px rgba(0,255,255,0.1);
+      animation: pulsarBoton 1.5s ease-in-out infinite;
+      transition: all 0.2s;
+      position: relative;
+      z-index: 500; /* ✅ FIX: z-index muy alto para estar siempre encima */
+      -webkit-appearance: none; /* ✅ FIX: Quita estilos nativos iOS */
+      touch-action: manipulation; /* ✅ FIX: Respuesta táctil inmediata sin delay 300ms */
+      min-height: 60px; /* ✅ FIX: Área táctil grande para dedos */
+    }
+
+    #btnDesbloquear:hover {
+      background: rgba(0,255,255,0.15);
+      transform: scale(1.05);
+      box-shadow:
+        0 0 30px #00ffff,
+        0 0 80px rgba(0,255,255,0.6),
+        inset 0 0 25px rgba(0,255,255,0.2);
+    }
+
+    #btnDesbloquear:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes pulsarBoton {
+      0%, 100% { box-shadow: 0 0 15px #00ffff, 0 0 40px rgba(0,255,255,0.4); }
+      50%       { box-shadow: 0 0 30px #00ffff, 0 0 80px rgba(0,255,255,0.7), 0 0 120px rgba(0,255,255,0.3); }
+    }
+
+    /* ══════════════════════════════════
+        CONTADOR DE ARCHIVOS "ROBADOS"
+    ══════════════════════════════════ */
+    #contador {
+      font-size: 0.8rem;
+      color: #ffff00;
+      text-shadow: 0 0 8px #ffff00;
+      animation: colorCycle 2s linear infinite;
+    }
+
+    @keyframes colorCycle {
+      0%   { color: #ff0000; text-shadow: 0 0 8px #ff0000; }
+      20%  { color: #ff8800; text-shadow: 0 0 8px #ff8800; }
+      40%  { color: #ffff00; text-shadow: 0 0 8px #ffff00; }
+      60%  { color: #00ff00; text-shadow: 0 0 8px #00ff00; }
+      80%  { color: #00ffff; text-shadow: 0 0 8px #00ffff; }
+      100% { color: #ff00ff; text-shadow: 0 0 8px #ff00ff; }
+    }
+
+    /* ══════════════════════════════════
+        OVERLAY DE GLITCH
+       Flashes de color aleatorios que 
+       simulan interferencia de pantalla.
+    ══════════════════════════════════ */
+    #glitch {
+      position: fixed; inset: 0;
+      pointer-events: none; /* ✅ Nunca bloquea toques */
+      z-index: 6;
+      opacity: 0;
+      mix-blend-mode: screen;
+    }
+
+    /* ══════════════════════════════════
+        PANTALLA DEL CORAZÓN
+       Oculta al inicio. Al desbloquear,
+       se muestra con animación épica.
+    ══════════════════════════════════ */
+    #pantallaCorazon {
+      display: none;              /* Oculto hasta el clic */
+      position: fixed; inset: 0;
+      background: #000;
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    /* El SVG del corazón */
+    #corazon {
+      font-size: clamp(8rem, 30vw, 18rem);
+      line-height: 1;
+      filter: drop-shadow(0 0 30px #ff0055) drop-shadow(0 0 80px #ff0055);
+      animation: latir 0.8s ease-in-out infinite, arcoirisCorazon 3s linear infinite;
+      transform-origin: center;
+    }
+
+    @keyframes latir {
+      0%, 100% { transform: scale(1); }
+      50%       { transform: scale(1.12); }
+    }
+
+    @keyframes arcoirisCorazon {
+      0%   { filter: drop-shadow(0 0 40px #ff0055) hue-rotate(0deg); }
+      100% { filter: drop-shadow(0 0 40px #ff0055) hue-rotate(360deg); }
+    }
+
+    /* Texto debajo del corazón */
+    #mensajeCorazon {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.2rem, 4vw, 2.5rem);
+      text-align: center;
+      letter-spacing: 4px;
+      animation: colorCycle 1.5s linear infinite;
+      padding: 0 20px;
+    }
+
+    /* Partículas de colores que explotan al desbloquear */
+    .particula {
+      position: fixed;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 300;
+      animation: explotar 1.5s ease-out forwards;
+    }
+
+    @keyframes explotar {
+      0%   { transform: translate(0,0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+
+    /* Botón de volver */
+    #btnVolver {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.9rem;
+      padding: 10px 30px;
+      background: transparent;
+      color: #ffffff;
+      border: 1px solid #ffffff44;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.3s;
+    }
+
+    #btnVolver:hover { opacity: 1; }
+
+  </style>
+</head>
+<body>
+
+  <!--  Cursor personalizado (rojo circular) -->
+  <div id="cursor"></div>
+
+  <!--  Canvas para la lluvia Matrix de fondo -->
+  <canvas id="matrixCanvas"></canvas>
+
+  <!--  Overlay de glitch (flashes de color) -->
+  <div id="glitch"></div>
+
+  <!-- ════════════════════════════════════
+        PANTALLA PRINCIPAL DE HACKEO
+  ════════════════════════════════════ -->
+  <div id="screen">
+
+    <!-- Título parpadeante -->
+    <div id="titulo">⚠ SISTEMA COMPROMETIDO ⚠</div>
+
+    <!-- Terminal con texto falso de hackeo -->
+    <div id="terminal"></div>
+
+    <!-- Barra de progreso de "hackeo" -->
+    <div id="barraContenedor">
+      <div id="barraLabel">ACCESO AL SISTEMA: <span id="porciento">0</span>%</div>
+      <div id="barra">
+        <div id="barraRelleno"></div>
+      </div>
+    </div>
+
+    <!-- Contador de archivos "robados" -->
+    <div id="contador">📁 ARCHIVOS EXTRAÍDOS: <span id="numArchivos">0</span></div>
+
+    <!-- 🔓 Botón principal -->
+    <button id="btnDesbloquear">🔓 DESBLOQUEAR</button>
+
+  </div>
+
+  <!-- ════════════════════════════════════
+       ❤️ PANTALLA DEL CORAZÓN (oculta)
+  ════════════════════════════════════ -->
+  <div id="pantallaCorazon">
+    <div id="corazon">❤️</div>
+    <div id="mensajeCorazon">SISTEMA DESBLOQUEADO<br>CON AMOR YHOJAN 🕸️❤️</div>
+    <button id="btnVolver">← VOLVER AL HACKEO</button>
+  </div>
+
+  <script>
+
+    // ════════════════════════════════════════
+    //  CURSOR PERSONALIZADO
+    // Solo se activa si hay mouse de verdad
+    // (no en móvil táctil)
+    // ════════════════════════════════════════
+    const cursorEl = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      cursorEl.style.display = 'block'; // Aparece solo al mover mouse
+      cursorEl.style.left = e.clientX + 'px';
+      cursorEl.style.top  = e.clientY + 'px';
+      document.body.style.cursor = 'none';
+    });
+
+    // ════════════════════════════════════════
+    //  LLUVIA MATRIX EN CANVAS
+    // Dibuja caracteres cayendo en columnas,
+    // igual que en la película Matrix.
+    // ════════════════════════════════════════
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx    = canvas.getContext('2d');
+
+    // Ajustamos el canvas al tamaño de ventana
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const tamFont   = 14;                        // Tamaño de cada carácter
+    let columnas    = Math.floor(canvas.width / tamFont);
+    let gotas       = Array(columnas).fill(1);   // Posición Y de cada columna
+
+    // Caracteres mezclados: japoneses, números, símbolos
+    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF@#$%^&*!?<>[]{}';
+
+    // Colores del arcoíris para cada columna
+    const coloresMatrix = ['#0f0','#f00','#00f','#ff0','#f0f','#0ff','#f80','#80f'];
+
+    function dibujarMatrix() {
+      // Fondo semitransparente para efecto de estela
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = tamFont + 'px Share Tech Mono';
+
+      columnas = Math.floor(canvas.width / tamFont);
+      if (gotas.length < columnas) gotas.push(...Array(columnas - gotas.length).fill(1));
+
+      for (let i = 0; i < columnas; i++) {
+        // Caracter aleatorio
+        const char = chars[Math.floor(Math.random() * chars.length)];
+
+        // Color aleatorio de la paleta arcoíris
+        ctx.fillStyle = coloresMatrix[Math.floor(Math.random() * coloresMatrix.length)];
+        ctx.globalAlpha = 0.8;
+
+        // Dibujamos el carácter
+        ctx.fillText(char, i * tamFont, gotas[i] * tamFont);
+
+        // Si llegó al fondo, resetear con probabilidad aleatoria
+        if (gotas[i] * tamFont > canvas.height && Math.random() > 0.975) {
+          gotas[i] = 0;
+        }
+        gotas[i]++;
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Animamos la lluvia a 30fps
+    setInterval(dibujarMatrix, 33);
+
+
+    // ════════════════════════════════════════
+    //  TERMINAL DE HACKEO
+    // Añade líneas de texto falso cada cierto
+    // tiempo, con colores distintos.
+    // ════════════════════════════════════════
+    const terminal  = document.getElementById('terminal');
+    const lineasHackeo = [
+      { txt: '> Iniciando protocolo de intrusión...', clase: 'line-verde' },
+      { txt: '> Escaneando puertos 80, 443, 8080, 22...', clase: 'line-azul' },
+      { txt: '> VULNERABILIDAD ENCONTRADA: CVE-2024-XXXX', clase: 'line-rojo' },
+      { txt: '> Inyectando payload en buffer de memoria...', clase: 'line-naranja' },
+      { txt: '> Saltando firewall... [████████░░] 80%', clase: 'line-amarillo' },
+      { txt: '> ACCESO RAÍZ OBTENIDO ✓', clase: 'line-magenta' },
+      { txt: '> Extrayendo /etc/shadow... OK', clase: 'line-cyan' },
+      { txt: '> Clonando base de datos... 14,872 registros', clase: 'line-verde' },
+      { txt: '> Cifrando archivos con AES-256...', clase: 'line-rojo' },
+      { txt: '> Borrando rastros del sistema...', clase: 'line-amarillo' },
+      { txt: '> Tunneling via TOR [3 saltos]', clase: 'line-azul' },
+      { txt: '> IP OBJETIVO: 192.168.0.1 → COMPROMETIDA', clase: 'line-magenta' },
+      { txt: '> Descargando /home/usuario/documentos...', clase: 'line-naranja' },
+      { txt: '> SISTEMA BAJO CONTROL TOTAL', clase: 'line-rojo' },
+      { txt: '> Activando ransomware en 3... 2... 1...', clase: 'line-cyan' },
+    ];
+
+    let lineaActual = 0;
+
+    function agregarLineaTerminal() {
+      if (lineaActual >= lineasHackeo.length) lineaActual = 0;
+      const { txt, clase } = lineasHackeo[lineaActual++];
+
+      const div = document.createElement('div');
+      div.className = clase;
+      div.textContent = txt;
+      terminal.appendChild(div);
+
+      // Mantener solo las últimas 10 líneas visibles
+      while (terminal.children.length > 10) {
+        terminal.removeChild(terminal.firstChild);
+      }
+    }
+
+    setInterval(agregarLineaTerminal, 400);
+
+
+    // ════════════════════════════════════════
+    //  BARRA DE PROGRESO
+    // Sube de 0 a 100 y vuelve a empezar.
+    // ════════════════════════════════════════
+    const barraRelleno = document.getElementById('barraRelleno');
+    const porciento    = document.getElementById('porciento');
+    let progreso = 0;
+
+    setInterval(() => {
+      progreso = (progreso + Math.random() * 2) % 100;
+      barraRelleno.style.width = progreso + '%';
+      porciento.textContent    = Math.floor(progreso);
+    }, 150);
+
+
+    // ════════════════════════════════════════
+    //  CONTADOR DE ARCHIVOS
+    // Sube rápidamente para dar sensación
+    // de robo masivo de datos.
+    // ════════════════════════════════════════
+    const numArchivos = document.getElementById('numArchivos');
+    let archivos = 0;
+
+    setInterval(() => {
+      archivos += Math.floor(Math.random() * 47) + 3;
+      numArchivos.textContent = archivos.toLocaleString();
+    }, 200);
+
+
+    // ════════════════════════════════════════
+    //  EFECTO GLITCH (flashes de color)
+    // Cada cierto tiempo aparece un flash 
+    // de color aleatorio en la pantalla.
+    // ════════════════════════════════════════
+    const glitch    = document.getElementById('glitch');
+    const coloresG  = ['#ff000033','#00ff0033','#0000ff33','#ffff0033','#ff00ff33','#00ffff33'];
+
+    function hacerGlitch() {
+      const color = coloresG[Math.floor(Math.random() * coloresG.length)];
+      glitch.style.background = color;
+      glitch.style.opacity    = '1';
+
+      setTimeout(() => { glitch.style.opacity = '0'; }, 80);
+
+      // Próximo glitch en tiempo aleatorio
+      setTimeout(hacerGlitch, Math.random() * 2000 + 500);
+    }
+    hacerGlitch();
+
+
+    // ════════════════════════════════════════
+    //  CREAR PARTÍCULAS DE COLORES
+    //  FIX: Usamos animación JS en lugar de
+    // CSS variables (--dx, --dy) porque el
+    // WebView de WhatsApp no las soporta bien.
+    // ════════════════════════════════════════
+    function crearParticulas() {
+      const colores = ['#ff0000','#ff8800','#ffff00','#00ff00','#00ffff','#0088ff','#8800ff','#ff00ff','#ff0088'];
+      const cx = window.innerWidth  / 2;
+      const cy = window.innerHeight / 2;
+
+      for (let i = 0; i < 60; i++) {
+        const p = document.createElement('div');
+        p.style.cssText = `
+          position: fixed;
+          width: ${5 + Math.random() * 12}px;
+          height: ${5 + Math.random() * 12}px;
+          border-radius: 50%;
+          background: ${colores[Math.floor(Math.random() * colores.length)]};
+          left: ${cx}px;
+          top: ${cy}px;
+          pointer-events: none;
+          z-index: 600;
+          transition: none;
+        `;
+        document.body.appendChild(p);
+
+        // Animación con JS puro — compatible con todos los WebViews
+        const angulo    = Math.random() * Math.PI * 2;
+        const dist      = 80 + Math.random() * 250;
+        const dx        = Math.cos(angulo) * dist;
+        const dy        = Math.sin(angulo) * dist;
+        const duracion  = 800 + Math.random() * 700;
+        const inicio    = performance.now();
+
+        function animarParticula(ahora) {
+          const t = Math.min((ahora - inicio) / duracion, 1);
+          const ease = 1 - Math.pow(1 - t, 3); // ease-out cúbico
+          p.style.left    = (cx + dx * ease) + 'px';
+          p.style.top     = (cy + dy * ease) + 'px';
+          p.style.opacity = (1 - t).toString();
+          p.style.transform = `scale(${1 - t * 0.8})`;
+          if (t < 1) {
+            requestAnimationFrame(animarParticula);
+          } else {
+            p.remove();
+          }
+        }
+        requestAnimationFrame(animarParticula);
+      }
+    }
+
+
+    // ════════════════════════════════════════
+    //  FUNCIÓN DESBLOQUEAR
+    //  FIX: Se registra con addEventListener
+    // para click Y touchend (móvil).
+    // ════════════════════════════════════════
+    function desbloquear(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+
+      crearParticulas();
+
+      const pantallaCorazon = document.getElementById('pantallaCorazon');
+      pantallaCorazon.style.display = 'flex';
+      pantallaCorazon.style.opacity = '0';
+      pantallaCorazon.style.transition = 'opacity 0.5s';
+      setTimeout(() => { pantallaCorazon.style.opacity = '1'; }, 50);
+
+      let rafagas = 0;
+      const intervaloParticulas = setInterval(() => {
+        crearParticulas();
+        if (++rafagas >= 4) clearInterval(intervaloParticulas);
+      }, 300);
+    }
+
+    //  FIX CLAVE: Registramos AMBOS eventos: click (PC) y touchend (móvil)
+    // Sin esto, en WhatsApp el botón no responde al toque.
+    const btn = document.getElementById('btnDesbloquear');
+    btn.addEventListener('click',      desbloquear, { passive: false });
+    btn.addEventListener('touchend',   desbloquear, { passive: false });
+
+    //  FIX: Feedback visual inmediato al tocar (sin esperar 300ms)
+    btn.addEventListener('touchstart', () => {
+      btn.style.transform = 'scale(0.95)';
+      btn.style.background = 'rgba(0,255,255,0.2)';
+    }, { passive: true });
+    btn.addEventListener('touchend', () => {
+      btn.style.transform = '';
+      btn.style.background = 'transparent';
+    }, { passive: false });
+
+
+    // ════════════════════════════════════════
+    // ← FUNCIÓN VOLVER
+    // FIX: También registrado con touchend
+    // ════════════════════════════════════════
+    function volver(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const pantallaCorazon = document.getElementById('pantallaCorazon');
+      pantallaCorazon.style.opacity = '0';
+      setTimeout(() => { pantallaCorazon.style.display = 'none'; }, 500);
+    }
+
+    const btnVolver = document.getElementById('btnVolver');
+    btnVolver.addEventListener('click',    volver, { passive: false });
+    btnVolver.addEventListener('touchend', volver, { passive: false });
+
+  </script>
+</body>
+</html>
